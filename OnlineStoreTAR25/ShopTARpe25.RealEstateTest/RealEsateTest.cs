@@ -149,19 +149,26 @@ namespace ShopTARpe25.RealEstateTest
         }
 
 
-        //kasutame akeeti, kus kõik andmed on NULL 
-        //tuleb kasutada Created ja Update Ära
+        //kasutame ankeeti, kus kõik andmed on NULL
+        //tuleb kasutada Create ja Update ära
         [Fact]
-        public async Task ShouldNot_UpdateRealEstate_WhenDidNotUpdateData ()
+        public async Task ShouldNot_UpdateRealEstate_WhenDidNotUpdateData()
         {
+            //arrange
+            //kasutate MockRealEstateData meetodit, kus on andmed
+            //tuleb kasutada Create meetodit, et andmed luua
             RealEstateDto dto = MockRealEstateData();
             RealEstateDto nullDto = MockNullRealEstateData();
 
-            var createdRealEstate = await Svc<IRealEstateServices>().Create(dto);
+            //tuleb teha uus meetod nimega MockNullRealEstateData(),
+            //kus on tühjad andmed e null või ""
+            var createRealEstate = await Svc<IRealEstateServices>().Create(dto);
             var result = await Svc<IRealEstateServices>().Update(nullDto);
 
-            Assert.NotEqual(createdRealEstate.Id, result.Id);
-            Assert.NotEqual(createdRealEstate.Address, result.Address);
+            //assert
+            //toimub võrdlemine, et andmed ei ole võrdsed
+            Assert.NotEqual(createRealEstate.Id, result.Id);
+            Assert.NotEqual(createRealEstate.Address, result.Address);
         }
 
 
@@ -170,11 +177,11 @@ namespace ShopTARpe25.RealEstateTest
             return new RealEstateDto
             {
                 Area = 88.65,
-                Address = "TestAdress",
+                Address = "TestAddress",
                 RoomNumber = 1,
                 BuildingType = "TestBuildingType",
                 CreatedAt = DateTime.Now,
-                ModifiedAt = DateTime.Now,
+                ModifiedAt = DateTime.Now
             };
         }
         private RealEstateDto MockRealEstateData2()
@@ -212,7 +219,7 @@ namespace ShopTARpe25.RealEstateTest
                 RoomNumber = 0,
                 BuildingType = null,
                 CreatedAt = null,
-                ModifiedAt = null,
+                ModifiedAt = null
             };
         }
     }
