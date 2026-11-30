@@ -1,8 +1,9 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿﻿using Microsoft.EntityFrameworkCore;
 using ShopTARpe25.Core.Domain;
 using ShopTARpe25.Core.Dto;
 using ShopTARpe25.Core.ServiceInterface;
 using ShopTARpe25.Data;
+
 
 namespace ShopTARpe25.ApplicationServices.Services
 {
@@ -10,19 +11,21 @@ namespace ShopTARpe25.ApplicationServices.Services
     {
         private readonly ShopTARpe25Context _context;
         private readonly IFileServices _fileServices;
+
         public RealEstateServices
             (
-               ShopTARpe25Context context,
-               IFileServices fileServices
+                ShopTARpe25Context context,
+                IFileServices fileServices
             )
         {
             _context = context;
             _fileServices = fileServices;
         }
 
+        //lubab sisestada negatiivset Area numbrit, aga me ei taha seda 
         public async Task<RealEstate> Create(RealEstateDto dto)
         {
-            RealEstate domain = new();
+            RealEstate domain = new RealEstate();
 
             domain.Id = Guid.NewGuid();
             domain.Area = dto.Area;
@@ -32,8 +35,7 @@ namespace ShopTARpe25.ApplicationServices.Services
             domain.CreatedAt = DateTime.Now;
             domain.ModifiedAt = DateTime.Now;
 
-            //kui ankeedis on pildid, siis kutsu faili salvestamine välja
-          
+            //kui ankeedis on pildid, siis kutsu faili salvestamine v'lja
             if (dto.Files != null)
             {
                 _fileServices.UploadFilesToDatabase(dto, domain);
@@ -45,9 +47,27 @@ namespace ShopTARpe25.ApplicationServices.Services
             return domain;
         }
 
-        public async Task<List<RealEstate>> GetAll()
+        public async Task<RealEstate> Update(RealEstateDto dto)
         {
-            return await _context.RealEstates.ToListAsync();
+            RealEstate domain = new RealEstate();
+
+            domain.Id = dto.Id;
+            domain.Area = dto.Area;
+            domain.Address = dto.Address;
+            domain.RoomNumber = dto.RoomNumber;
+            domain.BuildingType = dto.BuildingType;
+            domain.CreatedAt = dto.CreatedAt;
+            domain.ModifiedAt = DateTime.Now;
+
+            if(dto.Files != null)
+            {
+                _fileServices.UploadFilesToDatabase(dto, domain);
+            }
+
+            _context.RealEstates.Update(domain);
+            await _context.SaveChangesAsync();
+
+            return domain;
         }
 
         public async Task<RealEstate> DetailAsync(Guid id)
@@ -56,32 +76,6 @@ namespace ShopTARpe25.ApplicationServices.Services
                 .FirstOrDefaultAsync(x => x.Id == id);
 
             return result;
-        }
-
-        public async Task<RealEstate> Update(RealEstateDto dto)
-        {
-            var domain = await _context.RealEstates
-                .FirstOrDefaultAsync(x => x.Id == dto.Id);
-
-            if (domain == null)
-            {
-                return null;
-            }
-
-            domain.Area = dto.Area;
-            domain.Address = dto.Address;
-            domain.RoomNumber = dto.RoomNumber;
-            domain.BuildingType = dto.BuildingType;
-            domain.ModifiedAt = DateTime.Now;
-
-            if (dto.Files != null && dto.Files.Count > 0)
-            {
-                _fileServices.UploadFilesToDatabase(dto, domain);
-            }
-
-            await _context.SaveChangesAsync();
-
-            return domain;
         }
 
         public async Task<RealEstate> Delete(Guid id)
@@ -98,6 +92,9 @@ namespace ShopTARpe25.ApplicationServices.Services
                     RealEstateId = y.RealEstateId,
                 }).ToArrayAsync();
 
+            //nüüd on vaja teada saada, et miks ankeet kustutatakse ära,
+            //aga pilte ei kustutata 
+            //vaadake Spaceship teenusklassi
             await _fileServices.RemoveImagesFromDatabase(images);
             _context.RealEstates.Remove(result);
             await _context.SaveChangesAsync();
