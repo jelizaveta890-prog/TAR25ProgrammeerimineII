@@ -181,23 +181,64 @@ namespace ShopTARpe25.RealEstateTest
             Assert.NotNull(result);
         }
 
-        //test kontrollib, et kas RealEsate kustutamisel
-        //kaob ankeet süsteemist
-        //tuleb kasutada assertis Equal ja Null
+        //test kontrollib, et kas realestate kustutamisel kauob
+        //ankeet süsteemist
+        //tuleb kasutada Assertis Equal ja null
+
         [Fact]
-        public async Task Should_DeleteRealEstate_WhenRealEstateIsDeleted()
+        public async Task Should_RemoveRealEstateFromDatabase_WhenDelete()
         {
             // Arrange
             RealEstateDto dto = MockRealEstateData();
-            var createdRealEstate = await Svc<IRealEstateServices>().Create(dto);
 
             // Act
-            var deletedRealEstate = await Svc<IRealEstateServices>().Delete((Guid)createdRealEstate.Id);
-            var checkDeleted = await Svc<IRealEstateServices>().DetailAsync((Guid)createdRealEstate.Id);
+            var createdRealEstate = await Svc<IRealEstateServices>().Create(dto);
+            var deleteRealEstate = await Svc<IRealEstateServices>().Delete((Guid)createdRealEstate.Id);
+
+            var result = await Svc<IRealEstateServices>().DetailAsync((Guid)createdRealEstate.Id);
 
             // Assert
-            Assert.Equal(createdRealEstate.Id, deletedRealEstate.Id);
-            Assert.Null(checkDeleted);
+            Assert.Equal(createdRealEstate.Id, deleteRealEstate.Id);
+            Assert.Null(result);
+        }
+
+        //test kontrollib, et Realestate  RoomNumber-i uuendamisel muutuks see DB-s ära
+
+        [Fact]
+        public async Task Should_UpdateRealEstateRoomNumber_WhenUpdateNr()
+        {
+            //arrange
+            RealEstateDto dto = MockRealEstateData();
+            var createdRealEstate = await Svc<IRealEstateServices>().Create(dto);
+
+            //loo täiesti uus DTO uuendamiseks, kus tracking viga ei leitud
+            RealEstateDto updateDto = MockRealEstateDataUpdate();
+            //uuendame ainult RoomaNumber muutujat
+
+            //act
+            updateDto.RoomNumber = 10;
+            //kasutame Create-i, et vältida viga
+            var result = await Svc<IRealEstateServices>().Update(updateDto);
+
+            //assert
+            //kuidas teha Assertis niimodi, et kas uuendas tubade arvu nr 10 peale
+            Assert.Equal(10, result.RoomNumber);
+            Assert.NotEqual(createdRealEstate.RoomNumber, result.RoomNumber);
+
+        }
+
+        //kontrollime, kas ModifiedAt muutubpeale uuendamist
+        [Fact]
+        public async Task Should_UpdateModifiedAt_WhenUpdateData()
+        {
+            //arrange
+            var create = await Svc<IRealEstateServices>().Create(MockRealEstateData());
+
+            //act
+            var update = await Svc<IRealEstateServices>().Update(MockRealEstateData2());
+
+            //assert
+            Assert.NotEqual(create.ModifiedAt, update.ModifiedAt);
         }
 
         private RealEstateDto MockRealEstateNegativeAreaData()
