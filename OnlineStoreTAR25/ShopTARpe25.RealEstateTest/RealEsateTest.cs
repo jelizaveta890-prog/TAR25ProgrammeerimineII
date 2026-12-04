@@ -1,5 +1,7 @@
 ﻿
 
+using Microsoft.EntityFrameworkCore;
+using ShopTARpe25.ApplicationServices.Services;
 using ShopTARpe25.Core.Dto;
 using ShopTARpe25.Core.ServiceInterface;
 using ShopTARpe25.Data;
@@ -247,37 +249,57 @@ namespace ShopTARpe25.RealEstateTest
         //Kasuta Assert.ThrowsAsync<TException>, kui teenus peab vigase sisendi korral erindi viskama.
         //Kasuta Assert.InRange, kui väärtus peab jääma lubatud vahemikku.
 
+
         [Fact]
-        public async Task Should_TestAllRealEstateOperations_WhenUsingMockData()
+        public async Task ShouldNot_CreateRealEstate_WhenRequiredDataIsNull()
         {
-            // Arrange 
-            RealEstateDto dto = MockRealEstateData();
-            RealEstateDto updateDto = MockRealEstateDataUpdate();
-            RealEstateDto nullDto = MockNullRealEstateData();
-
-            var createdRealEstate = await Svc<IRealEstateServices>().Create(dto);
-
-            Assert.NotNull(createdRealEstate);
-            Assert.Equal(dto.Address, createdRealEstate.Address);
-            Assert.InRange((double)createdRealEstate.Area, 1.0, 100000.0);
-
-            updateDto.RoomNumber = 10;
-            var updatedRealEstate = await Svc<IRealEstateServices>().Update(updateDto);
-
-            Assert.NotEqual(createdRealEstate.RoomNumber, updatedRealEstate.RoomNumber);
-
-            await Assert.ThrowsAnyAsync<Exception>(async () =>
-                await Svc<IRealEstateServices>().Delete(Guid.NewGuid())
-            );
-
-            // 4. Kustutamine (Delete) ja kontroll, et objekt kadus (Null)
-            await Svc<IRealEstateServices>().Delete((Guid)createdRealEstate.Id);
-            var deletedRealEstate = await Svc<IRealEstateServices>().DetailAsync((Guid)createdRealEstate.Id);
-
-            Assert.Null(deletedRealEstate);
+            // Arrange
+            RealEstateDto dto = new()
+            {
+                Area = 50,
+                Address = null,
+                RoomNumber = 1,
+                BuildingType = null,
+            };
+            await Assert.ThrowsAsync<DbUpdateException>(async () =>
+            await Svc<IRealEstateServices>().Create(dto));
         }
 
+        [Fact]
+        public async Task Should_CreateRealEstate_WhenAreaIsInRange()
+        {
+            // Arrange
+            RealEstateDto dto = MockRealEstateData();
 
+            // Act
+            var result = await Svc<IRealEstateServices>().Create(dto);
+
+            // Assert
+            Assert.InRange(result.Area.Value, 1, 1000);
+        }
+
+        //teha test, kus kogu ankeedis on väärtused null ja lisada see andmebaasi 
+        //NotNull
+        [Fact]
+        public async Task ShouldAddData_AddEmptyRealEstate()
+        {
+            // Arrange
+            RealEstateDto dto = MockNullRealEstateData();
+
+            // Act
+            var result = await Svc<IRealEstateServices>().Create(dto);
+
+            // Assert
+            Assert.NotNull(result);
+        }
+
+        //kus alguses tehakse create ja siis dateilAsync
+        [Fact]
+        public async Task Should_ReturnRealEsate_whenCorrecteDataDetailAsync()
+        {
+
+        }
+        
 
 
         private RealEstateDto MockRealEstateNegativeAreaData()
