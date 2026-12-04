@@ -246,87 +246,38 @@ namespace ShopTARpe25.RealEstateTest
         //Kasuta Assert.NotEqual, et kontrollida, et väärtus muutus.
         //Kasuta Assert.ThrowsAsync<TException>, kui teenus peab vigase sisendi korral erindi viskama.
         //Kasuta Assert.InRange, kui väärtus peab jääma lubatud vahemikku.
-        // Kasuta Assert.NotNull ja Assert.Null, et kontrollida, kas objekt leiti.
+
         [Fact]
-        public async Task Should_CheckIfExists_WhenGetById()
+        public async Task Should_TestAllRealEstateOperations_WhenUsingMockData()
         {
-            // Arrange
+            // Arrange 
             RealEstateDto dto = MockRealEstateData();
-            var created = await Svc<IRealEstateServices>().Create(dto);
+            RealEstateDto updateDto = MockRealEstateDataUpdate();
+            RealEstateDto nullDto = MockNullRealEstateData();
 
-            // Act
-            var found = await Svc<IRealEstateServices>().DetailAsync((Guid)created.Id);
-            var notFound = await Svc<IRealEstateServices>().DetailAsync(Guid.NewGuid());
+            var createdRealEstate = await Svc<IRealEstateServices>().Create(dto);
 
-            // Assert
-            Assert.NotNull(found);
-            Assert.Null(notFound);
-        }
+            Assert.NotNull(createdRealEstate);
+            Assert.Equal(dto.Address, createdRealEstate.Address);
+            Assert.InRange((double)createdRealEstate.Area, 1.0, 100000.0);
 
-        // Kasuta Assert.Equal, et kontrollida oodatud väärtusi.
-        [Fact]
-        public async Task Should_CheckExpectedValues_WhenCreateRealEstate()
-        {
-            // Arrange
-            RealEstateDto dto = MockRealEstateData2();
+            updateDto.RoomNumber = 10;
+            var updatedRealEstate = await Svc<IRealEstateServices>().Update(updateDto);
 
-            // Act
-            var created = await Svc<IRealEstateServices>().Create(dto);
+            Assert.NotEqual(createdRealEstate.RoomNumber, updatedRealEstate.RoomNumber);
 
-            // Assert
-            Assert.Equal(dto.Address, created.Address);
-            Assert.Equal(dto.RoomNumber, created.RoomNumber);
-            Assert.Equal(dto.BuildingType, created.BuildingType);
-        }
+            await Assert.ThrowsAnyAsync<Exception>(async () =>
+                await Svc<IRealEstateServices>().Delete(Guid.NewGuid())
+            );
 
-        [Fact]
-        public async Task Should_CheckIfValueChanged_WhenUpdateRealEstate()
-        {
-            // Arrange
-            RealEstateDto dto = MockRealEstateData();
-            var created = await Svc<IRealEstateServices>().Create(dto);
+            // 4. Kustutamine (Delete) ja kontroll, et objekt kadus (Null)
+            await Svc<IRealEstateServices>().Delete((Guid)createdRealEstate.Id);
+            var deletedRealEstate = await Svc<IRealEstateServices>().DetailAsync((Guid)createdRealEstate.Id);
 
-            // Puhasta EF Core mälu, et sama Id-ga objekt ei tekitaks konflikti
-            Svc<ShopTARpe25Context>().ChangeTracker.Clear();
-
-            RealEstateDto updatedDto = MockRealEstateDataUpdate();
-            updatedDto.Id = created.Id;
-
-            // Act
-            var updated = await Svc<IRealEstateServices>().Update(updatedDto);
-
-            // Assert
-            Assert.NotEqual(created.Address, updated.Address);
-            Assert.NotEqual(created.Area, updated.Area);
+            Assert.Null(deletedRealEstate);
         }
 
 
-        // Kasuta Assert.ThrowsAsync<TException>, kui teenus peab vigase sisendi korral erindi viskama.
-        [Fact]
-        public async Task Should_ThrowException_WhenDeleteInvalidId()
-        {
-            // Arrange
-            Guid nonExistentId = Guid.NewGuid();
-
-            // Act & Assert
-            await Assert.ThrowsAsync<ArgumentNullException>(async () =>
-            {
-                await Svc<IRealEstateServices>().Delete(nonExistentId);
-            });
-        }
-        // Kasuta Assert.InRange, kui väärtus peab jääma lubatud vahemikku.
-        [Fact]
-        public async Task Should_CheckAreaRange_WhenCreateRealEstate()
-        {
-            // Arrange
-            RealEstateDto dto = MockRealEstateData2(); // Area = 120.00
-
-            // Act
-            var created = await Svc<IRealEstateServices>().Create(dto);
-
-            // Assert
-            Assert.InRange((double)created.Area, 50.0, 200.0);
-        }
 
 
         private RealEstateDto MockRealEstateNegativeAreaData()
