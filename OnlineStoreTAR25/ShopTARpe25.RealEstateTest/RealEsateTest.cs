@@ -6,6 +6,7 @@ using ShopTARpe25.Core.Domain;
 using ShopTARpe25.Core.Dto;
 using ShopTARpe25.Core.ServiceInterface;
 using ShopTARpe25.Data;
+using static System.Net.Mime.MediaTypeNames;
 
 namespace ShopTARpe25.RealEstateTest
 {
@@ -330,6 +331,45 @@ namespace ShopTARpe25.RealEstateTest
             Assert.IsType<DateTime>(create.CreatedAt);
 
         }
+
+        [Fact]
+        public async Task Should_DeleteRelatedImage_WhenDeleteRealEsate()
+        {
+            //arrange
+            //üks Mocdata
+            //ankeediga on vaja ühendada pildid
+            RealEstateDto dto = MockRealEstateData();
+            var created = await Svc<IRealEstateServices>().Create(dto);
+
+            var db = Svc<ShopTARpe25Context>();
+            db.FileToDatabases.Add(new FileToDatabase
+            {
+                Id = Guid.NewGuid(),
+                RealEstateId = created.Id,
+                ImageTitle = "kitchen.jpg",
+                ImageData = new byte[] {1, 3, 3, 4 }
+            });
+            db.FileToDatabases.Add(new FileToDatabase
+            {
+                Id = Guid.NewGuid(),
+                RealEstateId = created.Id,
+                ImageTitle = "livingRoom.jpg",
+                ImageData = new byte[] { 5, 6, 7, 8 }
+            });
+            await db.SaveChangesAsync();
+                
+              // Act
+                await Svc<IRealEstateServices>().Delete((Guid)created.Id);
+
+                // Assert
+                var leftovers = db.FileToDatabases
+                    .Where(x => x.RealEstateId == created.Id)
+                    .ToList();
+
+                Assert.Empty(leftovers);
+        }
+
+        
 
 
         private RealEstateDto MockRealEstateNegativeAreaData()
