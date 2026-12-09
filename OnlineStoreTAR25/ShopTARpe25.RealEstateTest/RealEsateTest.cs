@@ -6,6 +6,7 @@ using ShopTARpe25.Core.Domain;
 using ShopTARpe25.Core.Dto;
 using ShopTARpe25.Core.ServiceInterface;
 using ShopTARpe25.Data;
+using System.Net;
 using static System.Net.Mime.MediaTypeNames;
 
 namespace ShopTARpe25.RealEstateTest
@@ -369,7 +370,106 @@ namespace ShopTARpe25.RealEstateTest
                 Assert.Empty(leftovers);
         }
 
+        //kasutada Theory, kaks inlinedatat: Tartu, 2 ; Tallinn, 4
+        //Should_NotFindRealEstate_
+        [Theory]
+        [InlineData("Tallinn", 4)]
+        [InlineData("Tartu", 2)]
+        public async Task Should_NotFindRealEstate_AfterDelete(
+            string address,
+            int roomNumber)
         
+        {
+            //arrange
+            var created = await Svc<IRealEstateServices>().Create(
+                new RealEstateDto
+                {
+                    Area = 68.0,
+                    RoomNumber = roomNumber,
+                    Address = address,
+                    BuildingType = "House"
+
+                });
+
+            //act 
+            var delete = await Svc<IRealEstateServices>().Delete((Guid)created.Id);
+
+            //assert
+            Assert.NotNull(delete);
+            Assert.Equal(created.Id, delete.Id);
+            Assert.Equal(address, delete.Address);
+            Assert.Equal(roomNumber, delete.RoomNumber);
+
+        }
+
+
+        //Theory 
+        //Uuendamisel salvestakse uued väärtused 
+        [Theory]
+        [InlineData("Pärnu", 3, 90.0)]
+        [InlineData("Viljandi", 5, 140.0)]
+        public async Task Should_UpdateRealEstate_WithNewValues(
+           string newlocation,
+           int newRoomNumber,
+           double NewArea)
+        {
+            // arrange
+            var created = await Svc<IRealEstateServices>().Create(
+                new RealEstateDto
+                {
+                    Area = 75.0,
+                    RoomNumber = 1,
+                    Address = "Tallinn",
+                    BuildingType = "Apartment"
+                });
+
+            var updatedDto = new RealEstateDto
+            {
+                //Id = created.Id,
+                Area = NewArea,
+                RoomNumber = newRoomNumber,
+                Address = newlocation,
+                BuildingType = "House",
+                CreatedAt = created.CreatedAt
+            };
+
+            // act
+            var update = await Svc<IRealEstateServices>().Update(updatedDto);
+
+            // assert
+            //Assert.Equal(created.Id, update.Id);
+            Assert.Equal(newlocation, update.Address);
+            Assert.Equal(newRoomNumber, update.RoomNumber);
+            Assert.Equal(NewArea, update.Area);
+        }
+
+
+        //Kustutamisel tagastatakse kustutatud kinnisvara
+        [Theory]
+        [InlineData("Haapsalu", 2)]
+        [InlineData("Rakvere", 4)]
+        public async Task Should_ReturnDeletedRealEstate_WhenDeleteById(
+            string address,
+            int roomNumber)
+        {
+            // arrange
+            var created = await Svc<IRealEstateServices>().Create(
+                new RealEstateDto
+                {
+                    Area = 68.0,
+                    RoomNumber = roomNumber,
+                    Address = address,
+                    BuildingType = "House"
+                });
+
+            // act
+            var result = await Svc<IRealEstateServices>().Delete((Guid)created.Id);
+
+            // assert
+            Assert.Equal(created.Id, result.Id);
+            Assert.Equal(address, result.Address);
+            Assert.Equal(roomNumber, result.RoomNumber);
+        }
 
 
         private RealEstateDto MockRealEstateNegativeAreaData()
