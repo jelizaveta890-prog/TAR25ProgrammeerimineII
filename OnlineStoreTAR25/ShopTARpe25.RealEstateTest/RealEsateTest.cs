@@ -443,8 +443,10 @@ namespace ShopTARpe25.RealEstateTest
             Assert.Equal(NewArea, update.Area);
         }
 
-
+        //Theory
         //Kustutamisel tagastatakse kustutatud kinnisvara
+        //MilleksTheory testi on vaja?
+        //Selleks, et mitut andmeid korraga testida
         [Theory]
         [InlineData("Haapsalu", 2)]
         [InlineData("Rakvere", 4)]
