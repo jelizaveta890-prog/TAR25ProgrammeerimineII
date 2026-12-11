@@ -65,7 +65,6 @@ namespace LibraryTests2
 
         // X4: Aktiivsed laenutused — leitakse laenutus, mille ReturnDate puudub;
         // tagastatud laenutus ei kuulu aktiivsete hulka.
-        // Märkus: BookServices-is puudub eraldi GetActiveLoansAsync() meetod; testime olemasolevat loogikat.
         [Fact]
         public async Task X4_ActiveLoans_FindsNullReturnDate_ExcludesReturnedLoan()
         {

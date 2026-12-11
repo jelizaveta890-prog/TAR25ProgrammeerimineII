@@ -22,7 +22,8 @@ namespace LibraryTests2
             var services = new ServiceCollection();
             SetupServices(services);
             ServiceProvider = services.BuildServiceProvider();
-
+           
+            // Täidab mälusisese andmebaasi algandmetega
             using var scope = ServiceProvider.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<ShopTARpe25Context>();
             SeedTestData(context);
@@ -39,6 +40,7 @@ namespace LibraryTests2
             });
         }
 
+        // Lisab igasse testi algandmed: 3 raamatut, 1 lugeja ja 1 aktiivse laenutuse
         protected virtual void SeedTestData(ShopTARpe25Context context)
         {
             var bookA = new Book
@@ -79,6 +81,7 @@ namespace LibraryTests2
             context.Readers.Add(readerA);
             context.SaveChanges();
 
+            // Seob raamatu B lugejaga A aktiivseks laenutuseks (ReturnDate = null)
             var activeLoan = new Loan
             {
                 Id = Guid.NewGuid(),
@@ -92,11 +95,13 @@ namespace LibraryTests2
             context.SaveChanges();
         }
 
+        // Abimeetod teenuse või konteksti kättesaamiseks testides
         protected T Svc<T>() where T : notnull
         {
             return ServiceProvider.GetRequiredService<T>();
         }
 
+        // Vabastab ressursid pärast testi lõppu
         public void Dispose()
         {
             if (ServiceProvider is IDisposable disposable)
